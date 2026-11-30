@@ -72,19 +72,19 @@
       </div>
 
       <!-- Accent & Speed Controls -->
-      <div class="flex items-center gap-2">
-        <select id="accent-select" class="h-9 px-2.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700 focus:outline-none focus:border-blue-500">
-          <option value="en-US">美式發音 (en-US)</option>
-          <option value="en-GB">英式發音 (en-GB)</option>
+      <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+        <select id="accent-select" class="h-8 px-2 rounded-lg bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700 whitespace-nowrap focus:outline-none focus:border-blue-500">
+          <option value="en-US">美式 (US)</option>
+          <option value="en-GB">英式 (GB)</option>
         </select>
-        <button id="btn-speed" class="h-9 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-medium text-slate-700">
-          語速：<span id="speed-label">1.0x</span>
+        <button id="btn-speed" class="h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-medium text-slate-700 whitespace-nowrap shrink-0">
+          語速 <span id="speed-label">1.0x</span>
         </button>
-        <button id="btn-switch-user" class="h-9 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5" title="切換個人 ID">
-          <i data-lucide="user" class="w-3.5 h-3.5"></i><span id="hdr-user-id">未登入</span><span id="cloud-sync-pill" class="hidden ml-1 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px]">☁️</span>
+        <button id="btn-switch-user" class="h-8 px-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1 whitespace-nowrap shrink-0" title="切換個人 ID">
+          <i data-lucide="user" class="w-3.5 h-3.5 shrink-0"></i><span id="hdr-user-id">未登入</span><span id="cloud-sync-pill" class="hidden ml-0.5 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] whitespace-nowrap">☁️</span>
         </button>
-        <button id="btn-open-stats" class="h-9 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold text-emerald-700 flex items-center gap-1">
-          <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>今日 <span id="hdr-today-count">0</span> 字・<span id="hdr-today-time">00:00</span>
+        <button id="btn-open-stats" class="h-8 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold text-emerald-700 flex items-center gap-1 whitespace-nowrap shrink-0">
+          <i data-lucide="calendar-days" class="w-3.5 h-3.5 shrink-0"></i>今日 <span id="hdr-today-count">0</span> 字・<span id="hdr-today-time">00:00</span>
         </button>
       </div>
     </div>
@@ -168,7 +168,7 @@
     <!-- ==================== TAB 2: 2809 WORD & DEFINITION PRONUNCIATION DRILL ==================== -->
     <section id="panel-drill" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
       <!-- Left: Word List & Search -->
-      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[620px] overflow-hidden">
+      <div class="order-2 lg:order-1 lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[520px] lg:h-[620px] overflow-hidden">
         <div class="p-3.5 border-b border-slate-200 space-y-2.5">
           <div class="grid grid-cols-4 gap-1 text-center bg-slate-50 border border-slate-200 rounded-xl p-2">
             <div>
@@ -209,7 +209,7 @@
       </div>
 
       <!-- Right: Pronunciation Checker Stage -->
-      <div id="drill-card-stage" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between min-h-[620px]">
+      <div id="drill-card-stage" class="order-1 lg:order-2 lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col justify-between min-h-[520px] lg:min-h-[620px]">
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span id="card-index" class="px-2.5 py-1 rounded-full bg-slate-100 text-xs font-bold text-slate-600">#1</span>
@@ -287,7 +287,7 @@
             </button>
             <div class="text-[11px] text-slate-400">
               <span class="hidden sm:inline">快捷鍵：<kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">W</kbd>/<kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">S</kbd> 上下換字 ・ <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">A</kbd>/<kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">D</kbd> 切換模式 ・ <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">空白鍵</kbd> 錄音 ・ <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">Ctrl</kbd> 唸出來</span>
-              <span class="sm:hidden">手勢：上下滑換字・左右滑切模式・點擊按鈕錄音</span>
+              <span class="sm:hidden">左右滑換單字・點字即發音・點按鈕錄音</span>
             </div>
           </div>
           <div id="drill-feedback" class="w-full p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-sm text-slate-600">
@@ -1452,17 +1452,8 @@
           if (Math.max(absX, absY) < THRESHOLD) return;
 
           if (absX > absY) {
-            // Horizontal swipe: left -> definition mode, right -> word mode
+            // Horizontal swipe on phone/iPad: left -> next word, right -> previous word
             if (dx < 0) {
-              setDrillMode("definition");
-              showToast("已切換：唸整句解釋");
-            } else {
-              setDrillMode("word");
-              showToast("已切換：唸單字");
-            }
-          } else {
-            // Vertical swipe: up -> next word, down -> previous word
-            if (dy < 0) {
               selectWord(Math.min(WORDS.length - 1, state.currentWordIdx + 1));
             } else {
               selectWord(Math.max(0, state.currentWordIdx - 1));
