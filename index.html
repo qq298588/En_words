@@ -229,6 +229,10 @@
 
           <div class="text-center pt-2 space-y-2">
             <div id="card-word" title="點擊立即發音" class="text-4xl sm:text-5xl font-bold text-slate-900 tracking-tight cursor-pointer hover:text-blue-600 transition select-none">abuse</div>
+            <div class="flex items-center justify-center flex-wrap gap-1.5 min-h-[24px]">
+              <span id="card-phonetic" class="hidden text-xs font-mono text-slate-500"></span>
+              <div id="card-pos-badges" class="inline-flex items-center flex-wrap gap-1"></div>
+            </div>
             <div id="card-zh" class="text-base font-semibold text-blue-600 min-h-[24px]">載入中文翻譯…</div>
 
             <!-- Interactive Click-Any-Word Definition Box -->
@@ -261,6 +265,16 @@
                     <i data-lucide="x" class="w-4 h-4"></i>
                   </button>
                 </div>
+              </div>
+            </div>
+
+            <!-- Example Sentences Box -->
+            <div id="card-examples-box" class="mt-2.5 p-3.5 rounded-xl bg-indigo-50/40 border border-indigo-100 text-left space-y-2">
+              <div class="text-[11px] font-semibold text-indigo-600 flex items-center gap-1">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>英文例句（點任一字可發音＋查中文）
+              </div>
+              <div id="card-examples-list" class="space-y-2 text-sm text-slate-700">
+                <div class="text-xs text-slate-400">載入例句中…</div>
               </div>
             </div>
           </div>
@@ -392,6 +406,7 @@
         mastered: new Set(),
         retry: new Set(),
         zhCache: new Map(),
+        dictCache: new Map(),
         history: [],
         dailyGoal: 20,
         dailyLogs: {} // { "YYYY-MM-DD": { practiced: [num...], passed: [num...] } }
@@ -792,6 +807,151 @@
       }
 
       // ---------- Clickable Definition Renderer ----------
+      const POS_ZH_MAP = {
+        noun: "n. 名詞",
+        verb: "v. 動詞",
+        adjective: "adj. 形容詞",
+        adverb: "adv. 副詞",
+        pronoun: "pron. 代名詞",
+        preposition: "prep. 介系詞",
+        conjunction: "conj. 連接詞",
+        interjection: "interj. 感嘆詞",
+        determiner: "det. 限定詞",
+        exclamation: "excl. 感嘆詞"
+      };
+
+      async function fetchWordDictionary(word) {
+        const key = word.trim().toLowerCase();
+        if (state.dictCache.has(key)) return state.dictCache.get(key);
+        try {
+          const resp = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(key)}`);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const arr = await resp.json();
+          const entry = Array.isArray(arr) ? arr[0] : null;
+          if (!entry) throw new Error("empty");
+
+          let phonetic = entry.phonetic || "";
+          if (!phonetic && Array.isArray(entry.phonetics)) {
+            const pObj = entry.phonetics.find((x) => x.text);
+            if (pObj) phonetic = pObj.text;
+          }
+
+          const posSet = new Set();
+          const examples = [];
+          for (const m of entry.meanings || []) {
+            if (m.partOfSpeech) posSet.add(m.partOfSpeech.toLowerCase());
+            for (const d of m.definitions || []) {
+              if (d.example && d.example.trim().length <= 160) {
+                const ex = d.example.trim();
+                if (!examples.some((e) => e.text === ex)) {
+                  examples.push({ pos: m.partOfSpeech || "", text: ex });
+                }
+              }
+            }
+          }
+          const result = {
+            phonetic,
+            posList: [...posSet].slice(0, 4),
+            examples: examples.slice(0, 3)
+          };
+          state.dictCache.set(key, result);
+          return result;
+        } catch (e) {
+          const fallback = { phonetic: "", posList: [], examples: [] };
+          state.dictCache.set(key, fallback);
+          return fallback;
+        }
+      }
+
+      function makeClickableWordsHtml(text) {
+        const parts = String(text || "").split(/([A-Za-z][A-Za-z'-]*)/g);
+        return parts
+          .map((part) => {
+            if (/^[A-Za-z][A-Za-z'-]*$/.test(part)) {
+              return `<span class="def-word" data-def-word="${escapeHtml(part)}">${escapeHtml(part)}</span>`;
+            }
+            return escapeHtml(part);
+          })
+          .join("");
+      }
+
+      function renderDictionaryExtras(info) {
+        const phEl = document.getElementById("card-phonetic");
+        const posBox = document.getElementById("card-pos-badges");
+        const exList = document.getElementById("card-examples-list");
+
+        if (info.phonetic) {
+          phEl.textContent = info.phonetic;
+          phEl.classList.remove("hidden");
+        } else {
+          phEl.classList.add("hidden");
+        }
+
+        if (info.posList && info.posList.length > 0) {
+          posBox.innerHTML = info.posList
+            .map((pos) => {
+              const label = POS_ZH_MAP[pos] || pos;
+              return `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-semibold">${escapeHtml(label)}</span>`;
+            })
+            .join("");
+        } else {
+          posBox.innerHTML = "";
+        }
+
+        if (info.examples && info.examples.length > 0) {
+          exList.innerHTML = info.examples
+            .map((ex, i) => {
+              const posShort = POS_ZH_MAP[ex.pos] ? POS_ZH_MAP[ex.pos].split(" ")[0] : ex.pos;
+              return `
+                <div class="p-2.5 rounded-lg bg-white border border-indigo-100 space-y-1.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="leading-relaxed text-slate-800">
+                      ${posShort ? `<span class="inline-block mr-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">${escapeHtml(posShort)}</span>` : ""}
+                      ${makeClickableWordsHtml(ex.text)}
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" data-ex-speak="${i}" class="p-1.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-600" title="朗讀例句">
+                        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <button type="button" data-ex-zh="${i}" class="px-1.5 py-1 rounded-md bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 text-[11px] font-medium">中譯</button>
+                    </div>
+                  </div>
+                  <div id="ex-zh-${i}" class="hidden text-xs text-blue-700 bg-blue-50/70 rounded px-2 py-1"></div>
+                </div>
+              `;
+            })
+            .join("");
+
+          exList.querySelectorAll("[data-def-word]").forEach((el) => {
+            el.addEventListener("click", () => {
+              document.querySelectorAll(".def-word").forEach((x) => x.classList.remove("selected"));
+              el.classList.add("selected");
+              lookupDefinitionWord(el.dataset.defWord);
+            });
+          });
+          exList.querySelectorAll("[data-ex-speak]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const ex = info.examples[Number(btn.dataset.exSpeak)];
+              if (ex) speakEnglish(ex.text, state.rate);
+            });
+          });
+          exList.querySelectorAll("[data-ex-zh]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const idx = Number(btn.dataset.exZh);
+              const ex = info.examples[idx];
+              const box = document.getElementById(`ex-zh-${idx}`);
+              if (!ex || !box) return;
+              box.classList.remove("hidden");
+              box.textContent = "翻譯中…";
+              box.textContent = await translateToZhTW(ex.text);
+            });
+          });
+          if (window.lucide) window.lucide.createIcons();
+        } else {
+          exList.innerHTML = '<div class="text-xs text-slate-400">此單字暫無字典例句，可直接練習上方英文解釋。</div>';
+        }
+      }
+
       function renderClickableDefinition(defText) {
         const box = document.getElementById("card-def");
         // Split into alphabetic words vs punctuation/spaces so every word is clickable
@@ -1209,9 +1369,17 @@
         setDrillMode(state.drillMode);
         renderWordList();
 
-        const zh = await translateToZhTW(word);
+        document.getElementById("card-phonetic").classList.add("hidden");
+        document.getElementById("card-pos-badges").innerHTML = "";
+        document.getElementById("card-examples-list").innerHTML = '<div class="text-xs text-slate-400">載入詞性與例句中…</div>';
+
+        const [zh, dictInfo] = await Promise.all([
+          translateToZhTW(word),
+          fetchWordDictionary(word)
+        ]);
         if (state.currentWordIdx === idx) {
           document.getElementById("card-zh").textContent = zh;
+          renderDictionaryExtras(dictInfo);
         }
       }
 
