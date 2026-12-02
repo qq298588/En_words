@@ -46,6 +46,13 @@
     }
     .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
     .thin-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    @keyframes recBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .rec-dot-blink {
+      animation: recBlink 0.9s ease-in-out infinite;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -241,11 +248,13 @@
                 <span>英文解釋（點句子裡任一單字可查中文與聽發音）</span>
                 <div class="flex items-center gap-2.5">
                   <button id="btn-def-box-speak" class="text-indigo-600 hover:underline font-semibold flex items-center gap-1"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i>唸整句</button>
+                  <button id="btn-def-box-rec" type="button" class="text-rose-600 hover:underline font-semibold flex items-center gap-1" title="錄下自己唸的解釋並立即回放（不存檔）"><i data-lucide="mic" class="w-3.5 h-3.5"></i>錄音自聽</button>
                   <button id="btn-translate-def" class="text-blue-600 hover:underline font-medium">翻譯整句</button>
                 </div>
               </div>
               <div id="card-def" class="text-base text-slate-800 leading-relaxed font-medium"></div>
               <div id="card-def-zh" class="hidden text-xs text-blue-700 bg-blue-50/80 border border-blue-100 rounded-lg px-3 py-2"></div>
+              <div id="def-rec-bar" class="hidden"></div>
 
               <!-- Clicked Word Lookup Pop-in Card -->
               <div id="word-lookup-card" class="hidden mt-2 p-3 rounded-lg bg-white border border-blue-200 shadow-sm flex items-start justify-between gap-3">
@@ -271,7 +280,7 @@
             <!-- Example Sentences Box -->
             <div id="card-examples-box" class="mt-2.5 p-3.5 rounded-xl bg-indigo-50/40 border border-indigo-100 text-left space-y-2">
               <div class="text-[11px] font-semibold text-indigo-600 flex items-center gap-1">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>英文例句（點任一字可發音＋查中文）
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>英文例句（點任一字可發音＋查中文・可即時錄音自聽）
               </div>
               <div id="card-examples-list" class="space-y-2 text-sm text-slate-700">
                 <div class="text-xs text-slate-400">載入例句中…</div>
@@ -300,7 +309,7 @@
               <i data-lucide="mic" class="w-8 h-8"></i>
             </button>
             <div class="text-[11px] text-slate-400">
-              <span class="hidden sm:inline">快捷鍵：<kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">W</kbd>/<kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">S</kbd> 上下換字 ・ <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">A</kbd>/<kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">D</kbd> 切換模式 ・ <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">空白鍵</kbd> 錄音 ・ <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">Ctrl</kbd> 唸出來</span>
+              <span class="hidden sm:inline">快捷鍵：<kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">W</kbd>/<kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">S</kbd> 上下換字 ・ <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">A</kbd>/<kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">D</kbd> 切換模式 ・ <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">空白鍵</kbd> 發音評分 ・ <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">R</kbd> 錄音自聽 ・ <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">Ctrl</kbd> 唸出來</span>
               <span class="sm:hidden">左右滑換單字・點字即發音・點按鈕錄音</span>
             </div>
           </div>
@@ -913,9 +922,13 @@
                       <button type="button" data-ex-speak="${i}" class="p-1.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-600" title="朗讀例句">
                         <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
                       </button>
+                      <button type="button" data-ex-rec="${i}" class="px-2 py-1 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-semibold inline-flex items-center gap-1 transition" title="聽完例句直接錄音自聽（不存檔）">
+                        <i data-lucide="mic" class="w-3.5 h-3.5"></i><span>錄音</span>
+                      </button>
                       <button type="button" data-ex-zh="${i}" class="px-1.5 py-1 rounded-md bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 text-[11px] font-medium">中譯</button>
                     </div>
                   </div>
+                  <div id="ex-rec-bar-${i}" class="hidden"></div>
                   <div id="ex-zh-${i}" class="hidden text-xs text-blue-700 bg-blue-50/70 rounded px-2 py-1"></div>
                 </div>
               `;
@@ -933,6 +946,11 @@
             btn.addEventListener("click", () => {
               const ex = info.examples[Number(btn.dataset.exSpeak)];
               if (ex) speakEnglish(ex.text, state.rate);
+            });
+          });
+          exList.querySelectorAll("[data-ex-rec]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              toggleSelfRecording(`ex-${btn.dataset.exRec}`);
             });
           });
           exList.querySelectorAll("[data-ex-zh]").forEach((btn) => {
@@ -1001,8 +1019,261 @@
         }
       }
 
+      // ---------- Instant Self-Recording (Shadowing, In-Memory Only) ----------
+      const selfRec = {
+        activeSlot: null,       // e.g. "ex-0", "ex-1", "def"
+        recorder: null,
+        stream: null,
+        chunks: [],
+        startedAt: 0,
+        timerId: null,
+        maxTimeoutId: null,
+        urls: new Map(),        // slot -> objectURL (ephemeral, revoked on clear/word change)
+        durations: new Map(),   // slot -> seconds
+        cancelNext: false
+      };
+
+      function pickRecorderMimeType() {
+        if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
+          return "";
+        }
+        const candidates = [
+          "audio/webm;codecs=opus",
+          "audio/webm",
+          "audio/mp4",
+          "audio/ogg;codecs=opus"
+        ];
+        for (const t of candidates) {
+          if (MediaRecorder.isTypeSupported(t)) return t;
+        }
+        return "";
+      }
+
+      function formatRecSec(sec) {
+        const s = Math.max(0, Math.floor(sec || 0));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${m}:${String(r).padStart(2, "0")}`;
+      }
+
+      function getRecSlotElements(slot) {
+        if (slot === "def") {
+          return {
+            btn: document.getElementById("btn-def-box-rec"),
+            bar: document.getElementById("def-rec-bar"),
+            isDef: true
+          };
+        }
+        const idx = slot.replace("ex-", "");
+        return {
+          btn: document.querySelector(`[data-ex-rec="${idx}"]`),
+          bar: document.getElementById(`ex-rec-bar-${idx}`),
+          isDef: false
+        };
+      }
+
+      function setRecButtonVisual(slot, isRecording, elapsedSec) {
+        const { btn, isDef } = getRecSlotElements(slot);
+        if (!btn) return;
+        if (isRecording) {
+          if (isDef) {
+            btn.className = "px-2 py-0.5 rounded-md bg-red-600 text-white font-semibold flex items-center gap-1";
+            btn.innerHTML = `<span class="w-2 h-2 rounded-full bg-white rec-dot-blink"></span><span>停止 ${formatRecSec(elapsedSec)}</span>`;
+          } else {
+            btn.className = "px-2 py-1 rounded-md bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold inline-flex items-center gap-1 transition";
+            btn.innerHTML = `<span class="w-2 h-2 rounded-full bg-white rec-dot-blink"></span><span>停止 ${formatRecSec(elapsedSec)}</span>`;
+          }
+        } else {
+          if (isDef) {
+            btn.className = "text-rose-600 hover:underline font-semibold flex items-center gap-1";
+            btn.innerHTML = `<i data-lucide="mic" class="w-3.5 h-3.5"></i>錄音自聽`;
+          } else {
+            btn.className = "px-2 py-1 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-semibold inline-flex items-center gap-1 transition";
+            btn.innerHTML = `<i data-lucide="mic" class="w-3.5 h-3.5"></i><span>錄音</span>`;
+          }
+          if (window.lucide) window.lucide.createIcons();
+        }
+      }
+
+      function renderRecPlaybackBar(slot) {
+        const { bar } = getRecSlotElements(slot);
+        if (!bar) return;
+        const url = selfRec.urls.get(slot);
+        if (!url) {
+          bar.classList.add("hidden");
+          bar.innerHTML = "";
+          return;
+        }
+        const dur = selfRec.durations.get(slot) || 0;
+        bar.classList.remove("hidden");
+        bar.innerHTML = `
+          <div class="mt-1 p-2 rounded-lg bg-rose-50/70 border border-rose-200 flex items-center flex-wrap gap-2">
+            <span class="text-[11px] font-semibold text-rose-700 shrink-0">我的錄音 (${formatRecSec(dur)})</span>
+            <audio controls preload="metadata" src="${url}" class="h-8 flex-1 min-w-[160px]"></audio>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-rec-redo="${slot}" class="px-2 py-1 rounded-md bg-white hover:bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-medium">重錄</button>
+              <button type="button" data-rec-clear="${slot}" class="p-1 rounded-md hover:bg-rose-100 text-rose-400 hover:text-rose-600" title="清除這段錄音">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+        const redoBtn = bar.querySelector(`[data-rec-redo="${slot}"]`);
+        if (redoBtn) redoBtn.addEventListener("click", () => toggleSelfRecording(slot));
+        const clearBtn = bar.querySelector(`[data-rec-clear="${slot}"]`);
+        if (clearBtn) clearBtn.addEventListener("click", () => clearSelfRecordingSlot(slot));
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function clearSelfRecordingSlot(slot) {
+        const oldUrl = selfRec.urls.get(slot);
+        if (oldUrl) {
+          URL.revokeObjectURL(oldUrl);
+          selfRec.urls.delete(slot);
+        }
+        selfRec.durations.delete(slot);
+        renderRecPlaybackBar(slot);
+      }
+
+      function stopActiveSelfRecording(discard) {
+        if (selfRec.timerId) {
+          clearInterval(selfRec.timerId);
+          selfRec.timerId = null;
+        }
+        if (selfRec.maxTimeoutId) {
+          clearTimeout(selfRec.maxTimeoutId);
+          selfRec.maxTimeoutId = null;
+        }
+        const prevSlot = selfRec.activeSlot;
+        selfRec.cancelNext = Boolean(discard);
+        if (selfRec.recorder && selfRec.recorder.state !== "inactive") {
+          try { selfRec.recorder.stop(); } catch (e) {}
+        } else if (selfRec.stream) {
+          selfRec.stream.getTracks().forEach((t) => t.stop());
+          selfRec.stream = null;
+          selfRec.activeSlot = null;
+          if (prevSlot) setRecButtonVisual(prevSlot, false, 0);
+        }
+      }
+
+      function clearAllSelfRecordings() {
+        stopActiveSelfRecording(true);
+        for (const [slot, url] of selfRec.urls.entries()) {
+          URL.revokeObjectURL(url);
+          const { bar } = getRecSlotElements(slot);
+          if (bar) {
+            bar.classList.add("hidden");
+            bar.innerHTML = "";
+          }
+        }
+        selfRec.urls.clear();
+        selfRec.durations.clear();
+        setRecButtonVisual("def", false, 0);
+      }
+
+      async function toggleSelfRecording(slot) {
+        // If already recording this slot, stop and show playback bar
+        if (selfRec.activeSlot === slot) {
+          stopActiveSelfRecording(false);
+          return;
+        }
+        // If recording another slot, stop it first
+        if (selfRec.activeSlot) {
+          stopActiveSelfRecording(false);
+        }
+        // Stop speech synthesis & speech recognition to avoid mic conflict
+        if ("speechSynthesis" in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+        if (state.recognition) {
+          try { state.recognition.abort(); } catch (e) {}
+          stopListeningUI();
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+          showToast("此瀏覽器不支援即時錄音，請改用新版 Chrome / Edge / Safari");
+          return;
+        }
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mimeType = pickRecorderMimeType();
+          const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+
+          selfRec.stream = stream;
+          selfRec.recorder = recorder;
+          selfRec.activeSlot = slot;
+          selfRec.chunks = [];
+          selfRec.startedAt = Date.now();
+          selfRec.cancelNext = false;
+
+          setRecButtonVisual(slot, true, 0);
+          selfRec.timerId = setInterval(() => {
+            const elapsed = (Date.now() - selfRec.startedAt) / 1000;
+            setRecButtonVisual(slot, true, elapsed);
+          }, 250);
+          selfRec.maxTimeoutId = setTimeout(() => {
+            if (selfRec.activeSlot === slot) {
+              showToast("已達單次錄音上限 60 秒，自動停止錄音");
+              stopActiveSelfRecording(false);
+            }
+          }, 60000);
+
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) selfRec.chunks.push(ev.data);
+          };
+
+          recorder.onstop = () => {
+            if (selfRec.timerId) { clearInterval(selfRec.timerId); selfRec.timerId = null; }
+            if (selfRec.maxTimeoutId) { clearTimeout(selfRec.maxTimeoutId); selfRec.maxTimeoutId = null; }
+            if (selfRec.stream) {
+              selfRec.stream.getTracks().forEach((t) => t.stop());
+              selfRec.stream = null;
+            }
+            const finishedSlot = slot;
+            const shouldDiscard = selfRec.cancelNext;
+            const elapsedSec = Math.max(1, Math.round((Date.now() - selfRec.startedAt) / 1000));
+            selfRec.activeSlot = null;
+            selfRec.recorder = null;
+            setRecButtonVisual(finishedSlot, false, 0);
+
+            if (shouldDiscard || selfRec.chunks.length === 0) return;
+
+            const blobType = recorder.mimeType || mimeType || "audio/webm";
+            const blob = new Blob(selfRec.chunks, { type: blobType });
+            selfRec.chunks = [];
+
+            const prevUrl = selfRec.urls.get(finishedSlot);
+            if (prevUrl) URL.revokeObjectURL(prevUrl);
+            const url = URL.createObjectURL(blob);
+            selfRec.urls.set(finishedSlot, url);
+            selfRec.durations.set(finishedSlot, elapsedSec);
+            renderRecPlaybackBar(finishedSlot);
+            showToast("錄音完成，可直接點播放聽自己的發音");
+          };
+
+          recorder.onerror = () => {
+            stopActiveSelfRecording(true);
+            showToast("錄音過程發生錯誤，請再試一次");
+          };
+
+          recorder.start();
+        } catch (err) {
+          const name = err && err.name ? err.name : "";
+          if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+            showToast("未允許麥克風權限，請在瀏覽器網址列允許麥克風");
+          } else if (name === "NotFoundError") {
+            showToast("找不到麥克風裝置，請確認麥克風已連接");
+          } else {
+            showToast("無法啟動錄音，請確認麥克風權限與裝置");
+          }
+        }
+      }
+
       // ---------- Web Speech Recognition ----------
       function startListening(targetMode) {
+        if (selfRec.activeSlot) {
+          stopActiveSelfRecording(false);
+        }
         if (!SpeechRecognition) {
           showToast("此瀏覽器不支援語音辨識，請改用 Chrome / Edge / iPad Safari");
           return;
@@ -1356,6 +1627,7 @@
 
       async function selectWord(idx) {
         if (idx < 0 || idx >= WORDS.length) return;
+        clearAllSelfRecordings();
         state.currentWordIdx = idx;
         const [num, word, def] = WORDS[idx];
         document.getElementById("card-index").textContent = `#${num}`;
@@ -1437,6 +1709,7 @@
       }
 
       function switchTab(tab) {
+        if (selfRec.activeSlot) stopActiveSelfRecording(true);
         state.activeTab = tab;
         const pVoice = document.getElementById("panel-voice");
         const pDrill = document.getElementById("panel-drill");
@@ -1520,6 +1793,9 @@
       document.getElementById("btn-def-box-speak").addEventListener("click", () => {
         speakEnglish(WORDS[state.currentWordIdx][2], state.rate);
       });
+      document.getElementById("btn-def-box-rec").addEventListener("click", () => {
+        toggleSelfRecording("def");
+      });
       document.getElementById("btn-speak-def-direct").addEventListener("click", () => {
         speakEnglish(WORDS[state.currentWordIdx][2], state.rate);
       });
@@ -1591,6 +1867,10 @@
         } else if (key === "d" || e.key === "ArrowRight") {
           e.preventDefault();
           setDrillMode("definition");
+        } else if (key === "r") {
+          e.preventDefault();
+          const firstExBtn = document.querySelector('[data-ex-rec="0"]');
+          toggleSelfRecording(firstExBtn ? "ex-0" : "def");
         } else if (e.code === "Space") {
           e.preventDefault();
           startListening("drill");
